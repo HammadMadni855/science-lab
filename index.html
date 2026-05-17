@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#1D9E75" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Science Lab" />
+  <meta name="description" content="Interactive Chemistry & Physics experiments for all ages" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>Science Lab</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    :root {
+      --teal: #1D9E75;
+      --teal-light: #E1F5EE;
+      --teal-dark: #085041;
+      --blue: #378ADD;
+      --blue-light: #E6F1FB;
+      --red: #E24B4A;
+      --orange: #D85A30;
+      --purple: #8e44ad;
+      --bg: #f5f5f5;
+      --surface: #ffffff;
+      --border: rgba(0,0,0,0.1);
+      --text: #111;
+      --text2: #666;
+      --text3: #999;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --nav-height: 68px;
+      --header-height: 60px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e0e0e;
+        --surface: #1a1a1a;
+        --border: rgba(255,255,255,0.1);
+        --text: #f0f0f0;
+        --text2: #aaa;
+        --text3: #666;
+        --teal-light: #0d3326;
+        --teal-dark: #9FE1CB;
+        --blue-light: #0c1f33;
+      }
+    }
+    html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+    #app { height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; }
+
+    /* Header */
+    .header { background: var(--surface); border-bottom: 0.5px solid var(--border); padding: 0 16px; height: var(--header-height); display: flex; align-items: center; gap: 12px; position: relative; z-index: 10; }
+    .header-icon { width: 36px; height: 36px; background: var(--teal-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+    .header h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+    .header p { font-size: 12px; color: var(--text2); }
+
+    /* Pages */
+    .pages { flex: 1; overflow: hidden; position: relative; }
+    .page { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px calc(var(--nav-height) + 16px); display: none; }
+    .page.active { display: block; }
+
+    /* Bottom Nav */
+    .bottom-nav { height: var(--nav-height); background: var(--surface); border-top: 0.5px solid var(--border); display: flex; align-items: stretch; padding-bottom: env(safe-area-inset-bottom); position: relative; z-index: 10; }
+    .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; color: var(--text3); border: none; background: none; padding: 8px 0; transition: color 0.15s; }
+    .nav-item.active { color: var(--teal); }
+    .nav-item svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .nav-item span { font-size: 10px; font-weight: 500; }
+
+    /* Cards */
+    .card { background: var(--surface); border-radius: var(--radius); border: 0.5px solid var(--border); padding: 14px 16px; margin-bottom: 12px; }
+    .card-sm { padding: 12px 14px; }
+
+    /* Hero */
+    .hero { background: var(--teal-light); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px; }
+    .hero-emoji { font-size: 36px; }
+    .hero strong { font-size: 15px; font-weight: 600; color: var(--teal-dark); display: block; margin-bottom: 2px; }
+    .hero span { font-size: 12px; color: var(--teal); }
+
+    /* Stats */
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .stat { background: var(--surface); border-radius: var(--radius-sm); border: 0.5px solid var(--border); padding: 12px 14px; }
+    .stat .num { font-size: 24px; font-weight: 700; color: var(--text); }
+    .stat .lbl { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+    /* Section label */
+    .sec-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 10px; }
+
+    /* Experiment row */
+    .exp-row { background: var(--surface); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: background 0.1s; }
+    .exp-row:active { background: var(--bg); }
+    .exp-row.active-sel { border: 2px solid var(--teal); }
+    .exp-emoji { font-size: 24px; width: 40px; text-align: center; flex-shrink: 0; }
+    .exp-info { flex: 1; min-width: 0; }
+    .exp-info strong { font-size: 14px; font-weight: 600; color: var(--text); display: block; }
+    .exp-info small { font-size: 12px; color: var(--text2); }
+    .badge { font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 20px; flex-shrink: 0; }
+    .badge-chem { background: #FAECE7; color: #993C1D; }
+    .badge-phys { background: var(--blue-light); color: #185FA5; }
+    .chevron { color: var(--text3); font-size: 16px; }
+
+    /* Simulator */
+    #simCanvas { width: 100%; border-radius: 8px; display: block; margin-bottom: 12px; }
+    .ctrl { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .ctrl label { font-size: 12px; color: var(--text2); min-width: 110px; }
+    .ctrl input[type=range] { flex: 1; accent-color: var(--teal); height: 4px; }
+    .ctrl .val { font-size: 13px; font-weight: 600; color: var(--text); min-width: 44px; text-align: right; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+    .metric { background: var(--bg); border-radius: var(--radius-sm); padding: 10px 12px; }
+    .metric .ml { font-size: 11px; color: var(--text2); }
+    .metric .mv { font-size: 18px; font-weight: 600; color: var(--text); margin-top: 2px; }
+    .formula-tag { font-size: 12px; color: var(--teal); font-weight: 600; margin-bottom: 12px; display: block; }
+
+    /* Tutor chat */
+    .chat-area { min-height: 300px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .bubble { max-width: 86%; padding: 10px 14px; font-size: 14px; line-height: 1.55; }
+    .bubble.bot { background: var(--surface); border: 0.5px solid var(--border); color: var(--text); align-self: flex-start; border-radius: 4px 16px 16px 16px; }
+    .bubble.usr { background: var(--teal); color: #fff; align-self: flex-end; border-radius: 16px 16px 4px 16px; }
+    .chat-input { display: flex; gap: 10px; margin-bottom: 14px; }
+    .chat-input input { flex: 1; background: var(--surface); border: 0.5px solid var(--border); border-radius: 24px; padding: 10px 16px; font-size: 14px; color: var(--text); outline: none; }
+    .chat-input input::placeholder { color: var(--text3); }
+    .send-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--teal); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .send-btn svg { width: 18px; height: 18px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .pill { font-size: 12px; padding: 7px 14px; border: 0.5px solid var(--border); border-radius: 20px; background: var(--surface); color: var(--text2); cursor: pointer; transition: background 0.1s; }
+    .pill:active { background: var(--bg); }
+
+    /* Install banner */
+    #install-banner { background: var(--teal); color: white; padding: 12px 16px; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; display: none; }
+    #install-banner strong { font-weight: 600; }
+    #install-banner span { flex: 1; }
+    #install-banner button { background: white; color: var(--teal); border: none; border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="install-banner">
+    <span>📲 <strong>Add to Home Screen</strong> for the full app experience</span>
+    <button id="install-btn">Install</button>
+  </div>
+
+  <div class="header">
+    <div class="header-icon">⚗️</div>
+    <div>
+      <h1 id="hd-title">Science Lab</h1>
+      <p id="hd-sub">Chemistry & Physics</p>
+    </div>
+  </div>
+
+  <div class="pages">
+    <!-- HOME -->
+    <div class="page active" id="pg-home">
+      <div class="hero">
+        <div class="hero-emoji">🔬</div>
+        <div>
+          <strong>Welcome to Science Lab!</strong>
+          <span>6 interactive experiments + AI Tutor</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="num">6</div><div class="lbl">Experiments</div></div>
+        <div class="stat"><div class="num">2</div><div class="lbl">Subjects</div></div>
+        <div class="stat"><div class="num">AI</div><div class="lbl">Tutor</div></div>
+        <div class="stat"><div class="num">Free</div><div class="lbl">Always</div></div>
+      </div>
+      <div class="sec-label">Featured experiments</div>
+      <div id="home-exp-list"></div>
+    </div>
+
+    <!-- EXPERIMENTS -->
+    <div class="page" id="pg-experiments">
+      <div class="sec-label">Chemistry</div>
+      <div id="chem-list"></div>
+      <div class="sec-label">Physics</div>
+      <div id="phys-list"></div>
+    </div>
+
+    <!-- SIMULATOR -->
+    <div class="page" id="pg-simulate">
+      <div class="card">
+        <div style="font-size:16px;font-weight:600;color:var(--text);margin-bottom:2px;" id="s-name">Boyle's Law</div>
+        <span class="formula-tag" id="s-formula">P₁V₁ = P₂V₂</span>
+        <canvas id="simCanvas" height="140"></canvas>
+        <div id="s-controls"></div>
+        <div class="metrics" id="s-metrics"></div>
+      </div>
+      <div class="sec-label">Switch experiment</div>
+      <div id="sim-exp-list"></div>
+    </div>
+
+    <!-- TUTOR -->
+    <div class="page" id="pg-tutor">
+      <div class="sec-label">Quick questions</div>
+      <div class="pills">
+        <div class="pill" onclick="qask('What is Boyle\\'s Law?')">Boyle's Law</div>
+        <div class="pill" onclick="qask('Explain the pH scale')">pH scale</div>
+        <div class="pill" onclick="qask('How does Ohm\\'s Law work?')">Ohm's Law</div>
+        <div class="pill" onclick="qask('What is projectile motion?')">Projectile</div>
+        <div class="pill" onclick="qask('What affects chemical reaction speed?')">Reaction rates</div>
+        <div class="pill" onclick="qask('Explain Charles\\'s Law')">Charles's Law</div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="qinput" placeholder="Ask anything about science..." />
+        <button class="send-btn" onclick="sendQ()">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <div class="chat-area" id="chat"></div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="goPage('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" id="nav-experiments" onclick="goPage('experiments')">
+      <svg viewBox="0 0 24 24"><path d="M14.5 2v9.5l3 5.5H6.5l3-5.5V2"/><line x1="8.5" y1="2" x2="15.5" y2="2"/></svg>
+      <span>Explore</span>
+    </button>
+    <button class="nav-item" id="nav-simulate" onclick="goPage('simulate')">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Simulate</span>
+    </button>
+    <button class="nav-item" id="nav-tutor" onclick="goPage('tutor')">
+      <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10c0 5.52-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2z"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>AI Tutor</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+const EXP = [
+  { id:0, emoji:'🎈', name:"Boyle's Law", sub:'Pressure & volume', tag:'Physics', tp:'p', formula:'P₁V₁ = P₂V₂',
+    ctrls:[{id:'pressure',label:'Pressure (atm)',min:1,max:5,val:1,step:0.1}],
+    compute:v=>{ const vol=+(10/v.pressure).toFixed(2); return [{l:'Pressure',v:v.pressure+' atm'},{l:'Volume',v:vol+' L'},{l:'P × V',v:+(v.pressure*vol).toFixed(1)}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); ctx.strokeStyle='#1D9E75'; ctx.lineWidth=2; ctx.beginPath(); for(let p=0.5;p<=6;p+=0.05){ const vl=10/p; const x=(p/6)*w; const y=h-(vl/13)*h; p===0.5?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke(); dot(ctx,(v.pressure/6)*w,h-(10/v.pressure/13)*h); }
+  },
+  { id:1, emoji:'🌡️', name:"Charles's Law", sub:'Temperature & volume', tag:'Physics', tp:'p', formula:'V₁/T₁ = V₂/T₂',
+    ctrls:[{id:'temp',label:'Temperature (K)',min:100,max:500,val:273,step:1}],
+    compute:v=>{ const vol=+((10/273)*v.temp).toFixed(2); return [{l:'Temp',v:v.temp+' K'},{l:'Volume',v:vol+' L'},{l:'°C',v:(v.temp-273)+'°C'}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); ctx.strokeStyle='#378ADD'; ctx.lineWidth=2; ctx.beginPath(); for(let t=100;t<=500;t+=2){ const vl=(10/273)*t; const x=((t-100)/400)*w; const y=h-(vl/20)*h; t===100?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke(); dot(ctx,((v.temp-100)/400)*w,h-((10/273*v.temp)/20)*h); }
+  },
+  { id:2, emoji:'🧪', name:'pH Scale', sub:'Acids & bases', tag:'Chemistry', tp:'c', formula:'pH = −log[H⁺]',
+    ctrls:[{id:'ph',label:'pH value',min:0,max:14,val:7,step:0.1}],
+    compute:v=>{ const ph=+v.ph; return [{l:'pH',v:ph},{l:'Type',v:ph<7?'Acid':ph>7?'Base':'Neutral'},{l:'[H⁺]',v:+(Math.pow(10,-ph)).toExponential(1)}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); const cols=['#e74c3c','#e67e22','#f39c12','#f1c40f','#2ecc71','#1abc9c','#3498db','#2980b9','#8e44ad','#9b59b6','#1a5276','#154360','#0b2c50','#071d36','#040f1d']; const bw=w/15; for(let i=0;i<15;i++){ ctx.fillStyle=cols[i]; ctx.fillRect(i*bw,12,bw,h-24); ctx.fillStyle='#fff'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.fillText(i,i*bw+bw/2,h-6); } const px=(v.ph/14)*w; ctx.fillStyle='#fff'; ctx.strokeStyle='#222'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px,h/2,10,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  },
+  { id:3, emoji:'⚡', name:"Ohm's Law", sub:'Voltage & current', tag:'Physics', tp:'p', formula:'V = I × R',
+    ctrls:[{id:'current',label:'Current (A)',min:0.1,max:5,val:1,step:0.1},{id:'resistance',label:'Resistance (Ω)',min:1,max:20,val:5,step:1}],
+    compute:v=>{ const voltage=+(v.current*v.resistance).toFixed(2); return [{l:'Voltage',v:voltage+' V'},{l:'Current',v:v.current+' A'},{l:'Power',v:+(v.current*voltage).toFixed(1)+' W'}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); ctx.strokeStyle='#8e44ad'; ctx.lineWidth=2; ctx.beginPath(); for(let i=0;i<=5;i+=0.1){ const vt=i*v.resistance; const x=(i/5)*w; const y=h-(vt/(5*v.resistance))*h; i===0?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke(); dot(ctx,(v.current/5)*w,h-((v.current*v.resistance)/(5*v.resistance))*h); }
+  },
+  { id:4, emoji:'🔥', name:'Reaction Rates', sub:'Temperature effect', tag:'Chemistry', tp:'c', formula:'rate = A·e^(−Ea/RT)',
+    ctrls:[{id:'rtemp',label:'Temperature (°C)',min:0,max:100,val:25,step:1}],
+    compute:v=>{ const rate=+(0.01*Math.exp(v.rtemp/20)).toFixed(3); const hl=+(0.693/rate).toFixed(1); return [{l:'Temperature',v:v.rtemp+'°C'},{l:'Rate',v:rate},{l:'Half-life',v:hl+'s'}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); ctx.strokeStyle='#E24B4A'; ctx.lineWidth=2; ctx.beginPath(); for(let t=0;t<=100;t++){ const r=0.01*Math.exp(t/20); const x=(t/100)*w; const y=h-(r/(0.01*Math.exp(5)))*(h*0.8); t===0?ctx.moveTo(x,y):ctx.lineTo(x,y); } ctx.stroke(); const r=0.01*Math.exp(v.rtemp/20); dot(ctx,(v.rtemp/100)*w,h-(r/(0.01*Math.exp(5)))*(h*0.8)); }
+  },
+  { id:5, emoji:'🪐', name:'Projectile Motion', sub:'Trajectory & gravity', tag:'Physics', tp:'p', formula:'R = v²·sin(2θ)/g',
+    ctrls:[{id:'velocity',label:'Speed (m/s)',min:5,max:30,val:15,step:1},{id:'angle',label:'Angle (°)',min:5,max:85,val:45,step:1}],
+    compute:v=>{ const g=9.8,rad=v.angle*Math.PI/180; const range=+((v.velocity**2*Math.sin(2*rad))/g).toFixed(1); const maxH=+((v.velocity**2*Math.sin(rad)**2)/(2*g)).toFixed(1); const time=+((2*v.velocity*Math.sin(rad))/g).toFixed(2); return [{l:'Range',v:range+'m'},{l:'Max height',v:maxH+'m'},{l:'Flight time',v:time+'s'}]; },
+    draw:(ctx,w,h,v)=>{ ctx.clearRect(0,0,w,h); const g=9.8,rad=v.angle*Math.PI/180,vx=v.velocity*Math.cos(rad),vy=v.velocity*Math.sin(rad),range=(v.velocity**2*Math.sin(2*rad))/g,maxH=(vy**2)/(2*g); ctx.strokeStyle='#1D9E75'; ctx.lineWidth=2; ctx.beginPath(); let first=true; for(let t=0;t<=2*vy/g;t+=0.04){ const x=vx*t; const y=vy*t-0.5*g*t*t; const cx=(x/range)*(w-20)+10; const cy=h-16-(y/maxH)*(h-36); first?ctx.moveTo(cx,cy):ctx.lineTo(cx,cy); first=false; } ctx.stroke(); ctx.fillStyle='#D85A30'; ctx.beginPath(); ctx.arc(10,h-16,7,0,Math.PI*2); ctx.fill(); }
+  }
+];
+
+function dot(ctx,x,y){ ctx.fillStyle='#D85A30'; ctx.beginPath(); ctx.arc(x,y,7,0,Math.PI*2); ctx.fill(); }
+
+let curExp=0;
+
+function makeExpRow(e, onclick){ const row=document.createElement('div'); row.className='exp-row'; row.innerHTML=`<div class="exp-emoji">${e.emoji}</div><div class="exp-info"><strong>${e.name}</strong><small>${e.sub}</small></div><span class="badge ${e.tp==='c'?'badge-chem':'badge-phys'}">${e.tag}</span><span class="chevron">›</span>`; row.onclick=onclick; return row; }
+
+function goExp(id){ curExp=id; goPage('simulate'); }
+
+function goPage(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
+  document.getElementById('pg-'+pg).classList.add('active');
+  document.getElementById('nav-'+pg).classList.add('active');
+  const t={home:['Science Lab','Chemistry & Physics'],experiments:['Experiments','Choose a topic'],simulate:['Simulator','Interactive graphs'],tutor:['AI Tutor','Ask anything']};
+  document.getElementById('hd-title').textContent=t[pg][0];
+  document.getElementById('hd-sub').textContent=t[pg][1];
+  if(pg==='simulate') renderSim();
+}
+
+function renderExpLists(){
+  const cl=document.getElementById('chem-list'), pl=document.getElementById('phys-list'), hl=document.getElementById('home-exp-list');
+  cl.innerHTML=''; pl.innerHTML=''; hl.innerHTML='';
+  EXP.forEach(e=>{
+    (e.tp==='c'?cl:pl).appendChild(makeExpRow(e,()=>goExp(e.id)));
+  });
+  [0,2,3].forEach(i=>hl.appendChild(makeExpRow(EXP[i],()=>goExp(EXP[i].id))));
+}
+
+function getVals(e){ const v={}; e.ctrls.forEach(c=>{ const el=document.getElementById('c_'+c.id); if(el) v[c.id]=+el.value; else v[c.id]=c.val; }); return v; }
+
+function renderSim(){
+  const e=EXP[curExp];
+  document.getElementById('s-name').textContent=e.name;
+  document.getElementById('s-formula').textContent=e.formula;
+  const canvas=document.getElementById('simCanvas');
+  const W=canvas.offsetWidth||320; canvas.width=W; canvas.height=140;
+  const ctrl=document.getElementById('s-controls'); ctrl.innerHTML='';
+  e.ctrls.forEach(c=>{ const row=document.createElement('div'); row.className='ctrl'; row.innerHTML=`<label>${c.label}</label><input type="range" id="c_${c.id}" min="${c.min}" max="${c.max}" value="${c.val}" step="${c.step}" oninput="updSim()"><span class="val" id="o_${c.id}">${c.val}</span>`; ctrl.appendChild(row); });
+  const sel=document.getElementById('sim-exp-list'); sel.innerHTML='';
+  EXP.filter(ex=>ex.id!==curExp).forEach(ex=>sel.appendChild(makeExpRow(ex,()=>goExp(ex.id))));
+  updSim();
+}
+
+function updSim(){
+  const e=EXP[curExp]; const v=getVals(e);
+  e.ctrls.forEach(c=>{ const el=document.getElementById('c_'+c.id); if(el){ v[c.id]=+el.value; const o=document.getElementById('o_'+c.id); if(o) o.textContent=el.value; }});
+  const canvas=document.getElementById('simCanvas'); const ctx=canvas.getContext('2d'); e.draw(ctx,canvas.width,canvas.height,v);
+  const met=e.compute(v); document.getElementById('s-metrics').innerHTML=met.map(m=>`<div class="metric"><div class="ml">${m.l}</div><div class="mv">${m.v}</div></div>`).join('');
+}
+
+const SYSTEM_PROMPT='You are a friendly, encouraging science tutor for students of all ages. Focus on chemistry and physics. Give clear, engaging answers in 2-4 sentences. Use simple language and real-world examples. No markdown, plain text only.';
+
+async function sendQ(){
+  const input=document.getElementById('qinput'); const q=input.value.trim(); if(!q) return;
+  input.value='';
+  const chat=document.getElementById('chat');
+  const uB=document.createElement('div'); uB.className='bubble usr'; uB.textContent=q; chat.appendChild(uB);
+  const bB=document.createElement('div'); bB.className='bubble bot'; bB.textContent='Thinking...'; bB.id='typing'; chat.appendChild(bB);
+  chat.scrollTop=chat.scrollHeight;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:SYSTEM_PROMPT,messages:[{role:'user',content:q}]})});
+    const data=await res.json();
+    const ans=data.content?.map(i=>i.text||'').join('')||'Sorry, could not answer. Please try again.';
+    document.getElementById('typing').remove();
+    const aB=document.createElement('div'); aB.className='bubble bot'; aB.textContent=ans; chat.appendChild(aB);
+    chat.scrollTop=chat.scrollHeight;
+  }catch(e){ document.getElementById('typing').textContent='Connection error. Please try again.'; }
+}
+
+function qask(q){ document.getElementById('qinput').value=q; goPage('tutor'); sendQ(); }
+
+// Init
+const welcome=document.createElement('div'); welcome.className='bubble bot';
+welcome.textContent='Hi! 👋 I\'m your science tutor. Ask me anything about chemistry or physics — I\'m here to help!';
+document.getElementById('chat').appendChild(welcome);
+renderExpLists();
+
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('install-banner').style.display='flex'; });
+document.getElementById('install-btn').onclick=async()=>{ if(deferredPrompt){ deferredPrompt.prompt(); const result=await deferredPrompt.userChoice; deferredPrompt=null; document.getElementById('install-banner').style.display='none'; }};
+window.addEventListener('appinstalled',()=>{ document.getElementById('install-banner').style.display='none'; });
+
+// Service worker
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
+</script>
+</body>
+</html>
